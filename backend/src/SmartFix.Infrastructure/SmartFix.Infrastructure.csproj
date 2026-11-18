@@ -1,0 +1,47 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>SmartFix.Infrastructure</RootNamespace>
+    <!--
+      ImageSharp version policy (see backend/README.md → "Dependencies / ImageSharp"):
+      3.1.12 is the last Apache-2.0 release that builds in Release configuration without a Six Labors license key.
+      The six advisories published 2026-10-07 concern the TIFF decoder/encoders, HistogramEqualization and ICC CLUT
+      parsing. SmartFix never touches those paths: UploadProcessor decodes only JPEG/PNG/WebP through a restricted
+      Configuration (TIFF/GIF/BMP/... decoders are not registered), never calls HistogramEqualization and never reads
+      IccProfile entries. Teams holding a Six Labors license (free for OSS/small business) can override the version:
+        dotnet build -p:ImageSharpVersion=4.1.3 -p:SixLaborsLicenseKey=...
+    -->
+    <ImageSharpVersion Condition="'$(ImageSharpVersion)' == ''">3.1.12</ImageSharpVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="8.0.11" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="8.0.11" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="8.0.11" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="8.0.11">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.AspNetCore.DataProtection.Abstractions" Version="8.0.11" />
+    <PackageReference Include="Microsoft.Extensions.Identity.Core" Version="8.0.11" />
+    <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" Version="8.0.1" />
+    <PackageReference Include="Microsoft.Extensions.Http" Version="8.0.1" />
+    <PackageReference Include="Microsoft.IdentityModel.JsonWebTokens" Version="8.2.1" />
+    <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.2.1" />
+    <PackageReference Include="SixLabors.ImageSharp" Version="$(ImageSharpVersion)" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(ImageSharpVersion)' == '3.1.12'">
+    <!-- Not reachable from SmartFix code paths (documented above). Remove when upgrading. -->
+    <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-j9gm-c75j-xc9q" /> <!-- TIFF T4 encoder -->
+    <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-jjfr-hcj7-qf5w" /> <!-- TIFF T6 encoder -->
+    <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-v76p-62qx-wwq2" /> <!-- tiled fax TIFF decoder -->
+    <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-wmxv-xphr-5c9g" /> <!-- BigTIFF decoder stall -->
+    <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-j3p4-wp97-rph4" /> <!-- HistogramEqualization -->
+    <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-gwg2-r3hj-4w44" /> <!-- ICC CLUT parsing (IccProfile.Entries never read) -->
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\SmartFix.Application\SmartFix.Application.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="SmartFix.UnitTests" />
+  </ItemGroup>
+
+</Project>

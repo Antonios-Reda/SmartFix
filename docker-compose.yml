@@ -1,0 +1,102 @@
+# SmartFix — local/production-like stack: SQL Server 2022 + API + web (nginx serving the SPA and proxying /api, /hubs).
+# 1. cp .env.example .env   and fill in the secrets (MSSQL_SA_PASSWORD, JWT_SIGNING_KEY, ADMIN_*).
+# 2. docker compose up --build
+# 3. open http://localhost:${WEB_PORT:-8080}
+name: smartfix
+
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: ${MSSQL_PID:-Developer}
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?set MSSQL_SA_PASSWORD in .env (8+ chars, upper/lower/digit/symbol)}
+    ports:
+      - "${MSSQL_PORT:-1433}:1433"
+    volumes:
+      - mssql-data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -Q \"SELECT 1\" -b -o /dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    restart: unless-stopped
+
+  api:
+    build:
+      context: ./backend
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
+      DB_CONNECTION_STRING: "Server=sqlserver,1433;Database=${MSSQL_DATABASE:-SmartFix};User Id=sa;Password=${MSSQL_SA_PASSWORD};Encrypt=True;TrustServerCertificate=True;MultipleActiveResultSets=False"
+      APPLY_MIGRATIONS_ON_STARTUP: ${APPLY_MIGRATIONS_ON_STARTUP:-true}
+      SEED_ON_STARTUP: ${SEED_ON_STARTUP:-true}
+      JWT_SIGNING_KEY: ${JWT_SIGNING_KEY:?set JWT_SIGNING_KEY in .env (random, at least 32 characters)}
+      JWT_ISSUER: ${JWT_ISSUER:-SmartFix}
+      JWT_AUDIENCE: ${JWT_AUDIENCE:-SmartFix.Web}
+      # The browser talks to nginx (web) only, so the public origin is the web container's URL.
+      FRONTEND_ORIGIN: ${PUBLIC_BASE_URL:-http://localhost:8080}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:8080}
+      FORCE_SECURE_COOKIES: ${FORCE_SECURE_COOKIES:-false}
+      STORAGE_ROOT: /data/storage
+      LOG_DIRECTORY: /data/logs
+      # Support assistant: the key is injected from .env at runtime (never baked into the image, never sent to the browser).
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
+      GEMINI_THINKING_LEVEL: ${GEMINI_THINKING_LEVEL:-minimal}
+      CLASSIFIER_PROVIDER: ${CLASSIFIER_PROVIDER:-Llm}
+      ML_SERVICE_URL: ${ML_SERVICE_URL:-}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      ADMIN_FULL_NAME: ${ADMIN_FULL_NAME:-Platform Administrator}
+      ENABLE_DEMO_ACCOUNTS: ${ENABLE_DEMO_ACCOUNTS:-false}
+      DEMO_CUSTOMER_EMAIL: ${DEMO_CUSTOMER_EMAIL:-}
+      DEMO_CUSTOMER_PASSWORD: ${DEMO_CUSTOMER_PASSWORD:-}
+      DEMO_TECHNICIAN_EMAIL: ${DEMO_TECHNICIAN_EMAIL:-}
+      DEMO_TECHNICIAN_PASSWORD: ${DEMO_TECHNICIAN_PASSWORD:-}
+      PLATFORM_BANK_NAME: ${PLATFORM_BANK_NAME:-}
+      PLATFORM_BANK_ACCOUNT_NAME: ${PLATFORM_BANK_ACCOUNT_NAME:-}
+      PLATFORM_BANK_ACCOUNT_NUMBER: ${PLATFORM_BANK_ACCOUNT_NUMBER:-}
+      PLATFORM_BANK_IBAN: ${PLATFORM_BANK_IBAN:-}
+      PLATFORM_BANK_INSTRUCTIONS: ${PLATFORM_BANK_INSTRUCTIONS:-}
+      PLATFORM_INSTAPAY_HANDLE: ${PLATFORM_INSTAPAY_HANDLE:-}
+      PLATFORM_INSTAPAY_MOBILE: ${PLATFORM_INSTAPAY_MOBILE:-}
+      PLATFORM_INSTAPAY_ACCOUNT_NAME: ${PLATFORM_INSTAPAY_ACCOUNT_NAME:-}
+      PLATFORM_INSTAPAY_INSTRUCTIONS: ${PLATFORM_INSTAPAY_INSTRUCTIONS:-}
+    volumes:
+      - api-storage:/data/storage
+      - api-logs:/data/logs
+    ports:
+      # Direct API access (Swagger UI only when ASPNETCORE_ENVIRONMENT=Development). Remove in production.
+      - "${API_PORT:-5000}:8080"
+    healthcheck:
+      # The aspnet image has no curl/wget; bash's /dev/tcp is enough for a liveness probe.
+      test: ['CMD', 'bash', '-c', 'exec 3<>/dev/tcp/127.0.0.1/8080 && printf "GET /health HTTP/1.0\r\nHost: localhost\r\n\r\n" >&3 && head -n1 <&3 | grep -q " 200 "']
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_BASE_URL: ""
+        VITE_MAP_TILE_URL: ${VITE_MAP_TILE_URL:-https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png}
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      API_UPSTREAM: http://api:8080
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    restart: unless-stopped
+
+volumes:
+  mssql-data:
+  api-storage:
+  api-logs:

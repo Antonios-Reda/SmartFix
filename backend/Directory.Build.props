@@ -1,0 +1,22 @@
+<Project>
+  <!--
+    SmartFix build configuration.
+    All intermediate (obj) and output (bin) directories are redirected OUTSIDE the repository
+    so that generated artifacts never pollute the workspace. Override SMARTFIX_BUILD_ROOT to
+    change the location (defaults to a sibling ".smartfix-build" directory next to the repo).
+  -->
+  <PropertyGroup>
+    <SmartFixBuildRoot Condition="'$(SMARTFIX_BUILD_ROOT)' != ''">$(SMARTFIX_BUILD_ROOT)</SmartFixBuildRoot>
+    <SmartFixBuildRoot Condition="'$(SmartFixBuildRoot)' == ''">$(MSBuildThisFileDirectory)../../.smartfix-build/</SmartFixBuildRoot>
+    <BaseIntermediateOutputPath>$(SmartFixBuildRoot)obj/$(MSBuildProjectName)/</BaseIntermediateOutputPath>
+    <BaseOutputPath>$(SmartFixBuildRoot)bin/$(MSBuildProjectName)/</BaseOutputPath>
+    <MSBuildProjectExtensionsPath>$(BaseIntermediateOutputPath)</MSBuildProjectExtensionsPath>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>12</LangVersion>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+</Project>

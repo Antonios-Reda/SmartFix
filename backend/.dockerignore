@@ -1,0 +1,10 @@
+**/bin/
+**/obj/
+**/.vs/
+**/storage/
+**/logs/
+**/*.db
+**/*.db-*
+.smartfix-build/
+tests/
+README.md

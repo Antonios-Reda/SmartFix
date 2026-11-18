@@ -1,0 +1,53 @@
+# Dependencies
+node_modules/
+**/node_modules/
+
+# .NET build outputs
+bin/
+**/bin/
+obj/
+**/obj/
+*.user
+*.suo
+.vs/
+TestResults/
+
+# Frontend build outputs and caches
+dist/
+**/dist/
+build/
+**/build/
+.vite/
+.next/
+coverage/
+.cache/
+*.tsbuildinfo
+
+# Package manager caches
+.npm/
+.nuget/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+secrets.json
+*.pfx
+*.key
+
+# Runtime data
+uploads/
+storage/
+logs/
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# ASP.NET Core data-protection key ring (never commit)
+.aspnet/
+**/dataprotection-keys/
+
+# .NET runtime sentinel/x509 cache created when the SDK runs with HOME in the repo
+.dotnet/
