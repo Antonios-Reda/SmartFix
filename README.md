@@ -376,4 +376,4 @@ behaviour is covered by Vitest component tests and the API-level scripts).
 
 ## License
 
-Copyright © 2026 SmartFix. All rights reserved — license to be decided by the project owner (placeholder).
+Copyright © 2026 SmartFix. All rights reserved — license to be decided by the project owner (Antonios Reda).
